@@ -93,7 +93,19 @@ bool bme280_initialize() {
 
     printf("BME280 Chip ID: 0x%02X\n", chip_id);
 
-    return chip_id == CHIP_ID_READ_VALUE;
+    if (chip_id != CHIP_ID_READ_VALUE) {
+        printf("ERROR: Unexpected chip ID. Expected 0x%02X, but got 0x%02X\n", CHIP_ID_READ_VALUE, chip_id);
+        return false;
+    }
+    
+    // Register 0xF4: enable temperature sampling and start normal mode.
+    const uint8_t ctrl_meas[] = {0xF4, 0x23};
+    if (i2c_write_blocking(I2C_PORT, BME280_CHIP_ADDR,
+                        ctrl_meas, sizeof ctrl_meas, false) != sizeof ctrl_meas) {
+        return false;
+    }
+
+    return true;
 }
 
 bool bme280_calibrate() {
