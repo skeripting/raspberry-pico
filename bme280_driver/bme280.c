@@ -7,6 +7,14 @@ This is my first driver that I've written for embedded systems.
 
 The BME280 has calibration registers that are used to calibrate the temperature, pressure, and humidity readings.
 For this driver, I only added support for the temperature readings for now.
+
+Here are the electrical connections on the breadboard:
+- SDA -> GPIO 4
+- SCL -> GPIO 5
+- VCC -> 3.3V
+- GND -> GND
+- CSB -> 3.3V (I2C mode)
+- SDO -> GND
 */
 
 #include <stdio.h>
