@@ -18,7 +18,11 @@ Datasheet: https://cdn.sparkfun.com/assets/3/d/8/5/1/nRF24L01P_Product_Specifica
 #define CE_PIN 20
 
 #define NRF_REG_CONFIG 0x00
-#define NRF_CMD_R_REGISTER 0x00 // page 51
+#define NRF_REG_RF_CH 0x05 // This is the register that sets the radio frequency channel.
+
+#define NRF_CMD_R_REGISTER 0x00 // page 51 000A AAAA
+#define NRF_CMD_W_REGISTER 0x20 // page 51 001A AAAA
+
 
 void nrf_init(void) {
     spi_init(NRF_SPI, 1000000); // 1 MHz = 1 microsecond per bit. This is how quickly the pico will send data to the nRF24L01.
@@ -59,6 +63,45 @@ void nrf_test_connection(void) {
     } else {
         printf("Connection to NRF24L01 is not good. Expected 0x08, got 0x%02X.\n", config_register_value);
     }
+}
+
+void nrf_test_write(void) {
+    // Read the current value of the RF_CH.
+    uint8_t current_rf_channel;
+    bool read_successful = nrf_read_register(NRF_REG_RF_CH, &current_rf_channel);
+
+    if (read_successful) {
+        printf("Current RF channel: 0x%02X\n", current_rf_channel);
+    } else {
+        printf("Failed to read RF channel register.\n");
+        return;
+    }
+
+    // Modify the RF channel to channel 10.
+    uint8_t new_rf_channel = 0x0A; // Set to channel 10
+    bool write_successful = nrf_write_register(NRF_REG_RF_CH, new_rf_channel);
+
+    if (write_successful) {
+        printf("Successfully wrote to RF channel register.\n");
+    } else {
+        printf("Failed to write to RF channel register.\n");
+        return;
+    }
+
+    // Verify that the write was successful by reading back the value.
+    uint8_t verify_rf_channel;
+    read_successful = nrf_read_register(NRF_REG_RF_CH, &verify_rf_channel);
+
+    if (!read_successful) {
+        printf("Failed to read back RF channel register for verification.\n");
+    } else if (verify_rf_channel == new_rf_channel) {
+        printf("Test write succeeded!\n");
+    } else {
+        printf("Failed test write: Expected 0x%02X, got 0x%02X\n", new_rf_channel, verify_rf_channel);
+    }
+
+    // Restore the original RF channel value.
+    write_successful = nrf_write_register(NRF_REG_RF_CH, current_rf_channel);
 }
 
 /*
@@ -109,6 +152,20 @@ bool nrf_read_register(uint8_t reg, uint8_t *value) {
     return true;
 }
 
-void nrf_write_register(uint8_t reg, uint8_t value) {
+bool nrf_write_register(uint8_t reg, uint8_t value) {
+    if (reg > 0x1F) {
+        return false;
+    }
 
+    uint8_t command = NRF_CMD_W_REGISTER | reg;
+
+    gpio_put(CSN_PIN, 0); // Set CSN low to start the SPI transaction.
+
+    int result = spi_write_blocking(NRF_SPI, &command, 1); // Use SPI to write the command byte to the NRF24L01. "I want to write to this register."
+
+    spi_write_blocking(NRF_SPI, &value, 1); // I want to write this value to the register.
+
+    gpio_put(CSN_PIN, 1); // Set CSN high to end the SPI transaction.
+
+    return true;
 }

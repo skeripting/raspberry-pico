@@ -23,9 +23,9 @@ int main(void) {
 
     nrf_init();
     nrf_test_connection();
-
+    
     while (true) {
         sleep_ms(1000);
-        nrf_test_connection();
+        nrf_test_write();
     }
 }
